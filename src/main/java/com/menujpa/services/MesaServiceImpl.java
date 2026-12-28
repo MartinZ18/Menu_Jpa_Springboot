@@ -11,7 +11,7 @@ public class MesaServiceImpl extends BaseServiceImpl<Mesa, Long> implements Mesa
     @Override
     public boolean delete(Long id) throws Exception {
         if (reservaRepository.existsByMesaIdAndEstado(id, "ACTIVA"))
-            throw new Exception("No se puede eliminar la mesa porque tiene reservas activas.");
+            throw new ReglaNegocioException("No se puede eliminar la mesa porque tiene reservas activas.");
         return super.delete(id);
     }
 }

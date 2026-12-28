@@ -15,9 +15,9 @@ public class AlimentoServiceImpl extends BaseServiceImpl<Alimento, Long> impleme
     @Override
     public boolean delete(Long id) throws Exception {
         if (recetaRepository.existsByAlimentosSeleccionadosId(id))
-            throw new Exception("No se puede eliminar el alimento porque está usado en una o más recetas.");
+            throw new ReglaNegocioException("No se puede eliminar el alimento porque está usado en una o más recetas.");
         if (pedidoRepository.existsByAlimentosAdquiridosId(id))
-            throw new Exception("No se puede eliminar el alimento porque tiene pedidos asociados.");
+            throw new ReglaNegocioException("No se puede eliminar el alimento porque tiene pedidos asociados.");
         return super.delete(id);
     }
 }

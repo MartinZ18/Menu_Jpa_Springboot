@@ -27,7 +27,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 // comparar que la salida de la API no cambia entre versiones del codigo.
 class ConsultasListadosIT extends E2EBase {
 
-    private static final int MAX_QUERIES_POR_LISTADO = 3;
+    // 3 del listado + 1 fija por request autenticado: el JwtAuthenticationFilter revalida el token
+    // contra la tabla del rol (SEC-02). Esa consulta no crece con las filas; el N+1 se sigue
+    // persiguiendo con la comparacion 1x vs 2x de abajo.
+    private static final int QUERIES_DE_AUTENTICACION = 1;
+    private static final int MAX_QUERIES_POR_LISTADO = 3 + QUERIES_DE_AUTENTICACION;
 
     @Autowired EntityManagerFactory emf;
     @Autowired AlimentoRepository alimentoRepository;

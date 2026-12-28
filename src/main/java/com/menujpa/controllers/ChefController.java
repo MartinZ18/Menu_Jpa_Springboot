@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.entities.Chef;
 import com.menujpa.repositories.ChefRepository;
 import com.menujpa.services.ChefServiceImpl;
@@ -24,24 +26,24 @@ public class ChefController extends BaseControllerImpl<Chef, ChefServiceImpl> {
 
     @Operation(summary = "Registrar la entrada del chef autenticado")
     @PostMapping("/fichar/entrada")
-    public ResponseEntity<?> registrarEntrada(Authentication authentication) {
+    public ResponseEntity<?> registrarEntrada(Authentication authentication) throws Exception {
         try {
             Chef chef = chefRepository.findByUsuario(authentication.getName())
-                .orElseThrow(() -> new Exception("Chef no encontrado para el usuario autenticado."));
+                .orElseThrow(() -> new ReglaNegocioException("Chef no encontrado para el usuario autenticado."));
             return ResponseEntity.ok(servicio.registrarEntrada(chef.getId()));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Registrar la salida del chef autenticado")
     @PostMapping("/fichar/salida")
-    public ResponseEntity<?> registrarSalida(Authentication authentication) {
+    public ResponseEntity<?> registrarSalida(Authentication authentication) throws Exception {
         try {
             Chef chef = chefRepository.findByUsuario(authentication.getName())
-                .orElseThrow(() -> new Exception("Chef no encontrado para el usuario autenticado."));
+                .orElseThrow(() -> new ReglaNegocioException("Chef no encontrado para el usuario autenticado."));
             return ResponseEntity.ok(servicio.registrarSalida(chef.getId()));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

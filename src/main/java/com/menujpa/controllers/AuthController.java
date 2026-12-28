@@ -5,9 +5,11 @@ import com.menujpa.dto.CambiarContraseniaRequest;
 import com.menujpa.dto.LoginRequest;
 import com.menujpa.dto.RegistroRequest;
 import com.menujpa.entities.Cliente;
+import com.menujpa.entities.Persona;
 import com.menujpa.security.JwtService;
 import com.menujpa.security.MultiRoleUserDetailsService;
 import com.menujpa.services.ClienteServiceImpl;
+import com.menujpa.services.ReglaNegocioException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -45,7 +47,7 @@ public class AuthController {
 
     @Operation(summary = "Registrar un nuevo cliente")
     @PostMapping("/registrarse")
-    public ResponseEntity<?> registrarse(@Valid @RequestBody RegistroRequest datos, BindingResult bindingResult) {
+    public ResponseEntity<?> registrarse(@Valid @RequestBody RegistroRequest datos, BindingResult bindingResult) throws Exception {
         if (bindingResult.hasErrors()) {
             String errores = bindingResult.getFieldErrors().stream()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
@@ -68,11 +70,11 @@ public class AuthController {
             cliente.setCorreo(datos.getCorreo());
             cliente.setUsuario(datos.getUsuario());
             cliente.setContrasenia(datos.getContrasenia());
-            clienteService.save(cliente);
+            Cliente guardado = clienteService.save(cliente);
 
-            String token = jwtService.generarToken(datos.getUsuario(), "CLIENTE");
+            String token = jwtService.generarToken(datos.getUsuario(), "CLIENTE", guardado.getContrasenia());
             return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(token, "CLIENTE"));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
@@ -92,7 +94,11 @@ public class AuthController {
                 .map(GrantedAuthority::getAuthority)
                 .map(a -> a.replaceFirst("^ROLE_", ""))
                 .orElseThrow(() -> new IllegalStateException("El usuario no tiene un rol asignado"));
-            String token = jwtService.generarToken(datos.getUsuario(), rol);
+            // El provider borra la contrasenia del principal al autenticar: se relee el hash para
+            // atar el token a la contrasenia actual (ver JwtService.credencialVigente).
+            Persona persona = multiRoleUserDetailsService.buscarPersonaPorUsuarioYRol(datos.getUsuario(), rol);
+            if (persona == null) throw new BadCredentialsException("credenciales cambiaron durante el login");
+            String token = jwtService.generarToken(datos.getUsuario(), rol, persona.getContrasenia());
             return ResponseEntity.ok(new AuthResponse(token, rol));
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -100,10 +106,10 @@ public class AuthController {
         }
     }
 
-    @Operation(summary = "Cambiar la propia contraseña (requiere estar autenticado y saber la actual)")
+    @Operation(summary = "Cambiar la propia contraseña (requiere estar autenticado y saber la actual). Devuelve un token nuevo: los anteriores dejan de valer")
     @PutMapping("/contrasenia")
     public ResponseEntity<?> cambiarContrasenia(@Valid @RequestBody CambiarContraseniaRequest datos,
-                                                 BindingResult bindingResult, Authentication authentication) {
+                                                 BindingResult bindingResult, Authentication authentication) throws Exception {
         if (bindingResult.hasErrors()) {
             String errores = bindingResult.getFieldErrors().stream()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
@@ -111,10 +117,14 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", errores));
         }
         try {
-            multiRoleUserDetailsService.cambiarContrasenia(
+            String hashNuevo = multiRoleUserDetailsService.cambiarContrasenia(
                 authentication.getName(), datos.getContraseniaActual(), datos.getContraseniaNueva());
-            return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada correctamente."));
-        } catch (Exception e) {
+            // Los tokens anteriores (incluido el de este request) dejan de valer: se devuelve uno nuevo
+            // para que esta sesion siga abierta (api.js lo guarda) y las demas se cierren.
+            String rol = authentication.getAuthorities().iterator().next().getAuthority().replaceFirst("^ROLE_", "");
+            String token = jwtService.generarToken(authentication.getName(), rol, hashNuevo);
+            return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada correctamente.", "token", token));
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

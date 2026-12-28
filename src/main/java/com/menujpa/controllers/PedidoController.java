@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.dto.PedidoRequest;
 import com.menujpa.services.PedidoServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,23 +31,23 @@ public class PedidoController {
 
     @Operation(summary = "Listar pedidos: todos si sos staff, solo los propios si sos cliente")
     @GetMapping("")
-    public ResponseEntity<?> getAll(Authentication authentication) {
+    public ResponseEntity<?> getAll(Authentication authentication) throws Exception {
         try {
             var pedidos = esCliente(authentication)
                 ? pedidoService.misPedidos(authentication.getName())
                 : pedidoService.findAll();
             return ResponseEntity.ok(pedidos);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Obtener un pedido por id (solo si sos staff o un cliente del pedido)")
     @GetMapping("/{id}")
-    public ResponseEntity<?> getOne(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<?> getOne(@PathVariable Long id, Authentication authentication) throws Exception {
         try {
             return ResponseEntity.ok(pedidoService.obtenerParaUsuario(id, authentication.getName(), esCliente(authentication)));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
@@ -53,14 +55,14 @@ public class PedidoController {
     @Operation(summary = "Tomar un pedido nuevo (mesero autenticado)")
     @PostMapping("/tomar")
     public ResponseEntity<?> tomarPedido(@Valid @RequestBody PedidoRequest datos, BindingResult bindingResult,
-                                          Authentication authentication) {
+                                          Authentication authentication) throws Exception {
         if (bindingResult.hasErrors()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", errores(bindingResult)));
         }
         try {
             var pedido = pedidoService.tomarPedido(authentication.getName(), datos.getClienteIds(), datos.getAlimentoIds());
             return ResponseEntity.status(HttpStatus.CREATED).body(pedido);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
@@ -68,7 +70,7 @@ public class PedidoController {
     @Operation(summary = "Modificar los alimentos de un pedido no entregado (solo el mesero que lo tomó, o un gerente)")
     @PutMapping("/{id}/modificar")
     public ResponseEntity<?> modificarPedido(@PathVariable Long id, @Valid @RequestBody PedidoRequest datos,
-                                              BindingResult bindingResult, Authentication authentication) {
+                                              BindingResult bindingResult, Authentication authentication) throws Exception {
         if (bindingResult.hasErrors()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", errores(bindingResult)));
         }
@@ -76,29 +78,29 @@ public class PedidoController {
             var pedido = pedidoService.modificarPedido(id, datos.getClienteIds(), datos.getAlimentoIds(),
                 authentication.getName(), esGerente(authentication));
             return ResponseEntity.ok(pedido);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Marcar un pedido como entregado (solo el mesero que lo tomó, o un gerente)")
     @PostMapping("/{id}/entregar")
-    public ResponseEntity<?> entregarPedido(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<?> entregarPedido(@PathVariable Long id, Authentication authentication) throws Exception {
         try {
             var pedido = pedidoService.entregarPedido(id, authentication.getName(), esGerente(authentication));
             return ResponseEntity.ok(pedido);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Cancelar un pedido no entregado (solo el mesero que lo tomó, o un gerente)")
     @PostMapping("/{id}/cancelar")
-    public ResponseEntity<?> cancelarPedido(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<?> cancelarPedido(@PathVariable Long id, Authentication authentication) throws Exception {
         try {
             pedidoService.cancelarPedido(id, authentication.getName(), esGerente(authentication));
             return ResponseEntity.noContent().build();
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

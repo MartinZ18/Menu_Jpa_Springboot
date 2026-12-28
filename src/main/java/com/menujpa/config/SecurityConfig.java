@@ -102,8 +102,8 @@ public class SecurityConfig {
             .exceptionHandling(handling -> handling
                 .authenticationEntryPoint(authenticationEntryPoint())
                 .accessDeniedHandler(accessDeniedHandler()))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
+            .authorizeHttpRequests(auth -> {
+                auth.requestMatchers(
                     // Paginas (Thymeleaf): la proteccion real esta en las llamadas a /api/v1/**
                     // que cada pagina hace, no en el HTML en si -- si no, nadie podria ni cargar
                     // /login para autenticarse.
@@ -113,28 +113,34 @@ public class SecurityConfig {
                     "/css/**", "/js/**", "/webjars/**",
                     "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                     "/api/v1/auth/login", "/api/v1/auth/registrarse"
-                ).permitAll()
-                .requestMatchers(HttpMethod.GET, DATOS_SENSIBLES_GET).hasRole("GERENTE")
-                // Clientes tambien trae PII (cedula/telefono/correo), pero un MESERO necesita
-                // listarlos para elegir a quien pertenece un pedido al tomarlo/modificarlo.
-                .requestMatchers(HttpMethod.GET, "/api/v1/clientes/**").hasAnyRole("GERENTE", "MESERO")
-                .requestMatchers(HttpMethod.GET, "/api/v1/pedidos/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/v1/reservas/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/v1/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/chefs/fichar/**").hasRole("CHEF")
-                .requestMatchers(HttpMethod.POST, "/api/v1/meseros/fichar/**").hasRole("MESERO")
-                .requestMatchers(HttpMethod.POST, GESTION_STAFF).hasRole("GERENTE")
-                .requestMatchers(HttpMethod.PUT, GESTION_STAFF).hasRole("GERENTE")
-                .requestMatchers(HttpMethod.DELETE, GESTION_STAFF).hasRole("GERENTE")
-                .requestMatchers(HttpMethod.POST, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
-                .requestMatchers(HttpMethod.PUT, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
-                .requestMatchers(HttpMethod.DELETE, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
-                // Solo un mesero "toma" un pedido nuevo; el gerente supervisa los ya tomados
-                // (modificar/entregar/cancelar), pero no origina pedidos -- no tiene fila en Mesero.
-                .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/tomar").hasRole("MESERO")
-                .requestMatchers(ACCIONES_PEDIDO_MESERO_O_GERENTE).hasAnyRole("MESERO", "GERENTE")
-                .requestMatchers(HttpMethod.POST, "/api/v1/reservas/reservar").hasRole("CLIENTE")
-                .anyRequest().authenticated())
+                ).permitAll();
+                // HEAD lleva las mismas reglas que GET: Spring MVC lo atiende con el handler del GET,
+                // asi que sin su propia regla caia en anyRequest().authenticated() y cualquier rol
+                // ejecutaba, por ejemplo, el listado de nomina.
+                for (HttpMethod lectura : List.of(HttpMethod.GET, HttpMethod.HEAD)) {
+                    auth.requestMatchers(lectura, DATOS_SENSIBLES_GET).hasRole("GERENTE")
+                        // Clientes tambien trae PII (cedula/telefono/correo), pero un MESERO necesita
+                        // listarlos para elegir a quien pertenece un pedido al tomarlo/modificarlo.
+                        .requestMatchers(lectura, "/api/v1/clientes/**").hasAnyRole("GERENTE", "MESERO")
+                        .requestMatchers(lectura, "/api/v1/pedidos/**").authenticated()
+                        .requestMatchers(lectura, "/api/v1/reservas/**").authenticated()
+                        .requestMatchers(lectura, "/api/v1/**").permitAll();
+                }
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/chefs/fichar/**").hasRole("CHEF")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/meseros/fichar/**").hasRole("MESERO")
+                    .requestMatchers(HttpMethod.POST, GESTION_STAFF).hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.PUT, GESTION_STAFF).hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.DELETE, GESTION_STAFF).hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.POST, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
+                    .requestMatchers(HttpMethod.PUT, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
+                    .requestMatchers(HttpMethod.DELETE, GESTION_CATALOGO).hasAnyRole("GERENTE", "CHEF")
+                    // Solo un mesero "toma" un pedido nuevo; el gerente supervisa los ya tomados
+                    // (modificar/entregar/cancelar), pero no origina pedidos -- no tiene fila en Mesero.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/tomar").hasRole("MESERO")
+                    .requestMatchers(ACCIONES_PEDIDO_MESERO_O_GERENTE).hasAnyRole("MESERO", "GERENTE")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/reservas/reservar").hasRole("CLIENTE")
+                    .anyRequest().authenticated();
+            })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

@@ -11,7 +11,7 @@ public class MeseroServiceImpl extends EmpleadoServiceImpl<Mesero, Long> impleme
     @Override
     public boolean delete(Long id) throws Exception {
         if (pedidoRepository.existsByMeserosId(id))
-            throw new Exception("No se puede eliminar el mesero porque tiene pedidos asociados.");
+            throw new ReglaNegocioException("No se puede eliminar el mesero porque tiene pedidos asociados.");
         return super.delete(id);
     }
 }

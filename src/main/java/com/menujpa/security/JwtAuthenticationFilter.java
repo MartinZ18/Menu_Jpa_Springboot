@@ -1,5 +1,6 @@
 package com.menujpa.security;
 
+import com.menujpa.entities.Persona;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,9 +20,11 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final MultiRoleUserDetailsService usuarios;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, MultiRoleUserDetailsService usuarios) {
         this.jwtService = jwtService;
+        this.usuarios = usuarios;
     }
 
     @Override
@@ -34,9 +37,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtService.parseToken(token);
                 String usuario = claims.getSubject();
                 String rol = claims.get("rol", String.class);
-                var authentication = new UsernamePasswordAuthenticationToken(
-                    usuario, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                // La firma solo prueba que el token lo emitimos nosotros, no que siga vigente: se
+                // revalida contra la base (una consulta, a la tabla del rol del token) que la persona
+                // siga existiendo con ese rol y con la misma contrasenia que cuando se emitio. Si la
+                // borraron, cambio de rol o de contrasenia, el request queda anonimo (401/403).
+                Persona persona = usuarios.buscarPersonaPorUsuarioYRol(usuario, rol);
+                if (persona != null && jwtService.credencialVigente(claims, persona.getContrasenia())) {
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                        usuario, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
         }
         filterChain.doFilter(request, response);

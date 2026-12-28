@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.dto.ReservaRequest;
 import com.menujpa.services.ReservaServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,24 +31,24 @@ public class ReservaController {
 
     @Operation(summary = "Listar reservas: todas si sos staff, solo las propias si sos cliente")
     @GetMapping("")
-    public ResponseEntity<?> getAll(Authentication authentication) {
+    public ResponseEntity<?> getAll(Authentication authentication) throws Exception {
         try {
             var reservas = esStaff(authentication)
                 ? reservaService.findAll()
                 : reservaService.misReservas(authentication.getName());
             return ResponseEntity.ok(reservas);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Obtener una reserva por id (solo si sos staff o el cliente dueño)")
     @GetMapping("/{id}")
-    public ResponseEntity<?> getOne(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<?> getOne(@PathVariable Long id, Authentication authentication) throws Exception {
         try {
             var reserva = reservaService.obtenerParaUsuario(id, authentication.getName(), esStaff(authentication));
             return ResponseEntity.ok(reserva);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
@@ -59,7 +61,7 @@ public class ReservaController {
     @Operation(summary = "Reservar una mesa (cliente autenticado)")
     @PostMapping("/reservar")
     public ResponseEntity<?> reservarMesa(@Valid @RequestBody ReservaRequest datos, BindingResult bindingResult,
-                                           Authentication authentication) {
+                                           Authentication authentication) throws Exception {
         if (bindingResult.hasErrors()) {
             String errores = bindingResult.getFieldErrors().stream()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
@@ -75,20 +77,20 @@ public class ReservaController {
                 datos.getHoraFin(),
                 datos.getCantidadPersonas());
             return ResponseEntity.status(HttpStatus.CREATED).body(reserva);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Cancelar una reserva propia (o cualquiera, si sos gerente)")
     @PostMapping("/{id}/cancelar")
-    public ResponseEntity<?> cancelarReservacion(@PathVariable Long id, Authentication authentication) {
+    public ResponseEntity<?> cancelarReservacion(@PathVariable Long id, Authentication authentication) throws Exception {
         try {
             boolean esGerente = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_GERENTE"));
             reservaService.cancelarReservacion(id, authentication.getName(), esGerente);
             return ResponseEntity.noContent().build();
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

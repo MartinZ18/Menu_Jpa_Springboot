@@ -11,7 +11,7 @@ public class IngredienteServiceImpl extends BaseServiceImpl<Ingrediente, Long> i
     @Override
     public boolean delete(Long id) throws Exception {
         if (despensaRepository.existsByIngredientesId(id))
-            throw new Exception("No se puede eliminar el ingrediente porque está incluido en una o más despensas.");
+            throw new ReglaNegocioException("No se puede eliminar el ingrediente porque está incluido en una o más despensas.");
         return super.delete(id);
     }
 }

@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.entities.Despensa;
 import com.menujpa.services.DespensaServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,11 +24,11 @@ public class DespensaController extends BaseControllerImpl<Despensa, DespensaSer
 
     @Operation(summary = "Agregar un ingrediente a la despensa")
     @PostMapping("/{despensaId}/ingredientes/{ingredienteId}")
-    public ResponseEntity<?> agregarIngrediente(@PathVariable Long despensaId, @PathVariable Long ingredienteId) {
+    public ResponseEntity<?> agregarIngrediente(@PathVariable Long despensaId, @PathVariable Long ingredienteId) throws Exception {
         try {
             return ResponseEntity.status(HttpStatus.OK)
                 .body(despensaService.agregarIngrediente(despensaId, ingredienteId));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", e.getMessage()));
         }
@@ -34,11 +36,11 @@ public class DespensaController extends BaseControllerImpl<Despensa, DespensaSer
 
     @Operation(summary = "Quitar un ingrediente de la despensa")
     @DeleteMapping("/{despensaId}/ingredientes/{ingredienteId}")
-    public ResponseEntity<?> quitarIngrediente(@PathVariable Long despensaId, @PathVariable Long ingredienteId) {
+    public ResponseEntity<?> quitarIngrediente(@PathVariable Long despensaId, @PathVariable Long ingredienteId) throws Exception {
         try {
             return ResponseEntity.status(HttpStatus.OK)
                 .body(despensaService.quitarIngrediente(despensaId, ingredienteId));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", e.getMessage()));
         }

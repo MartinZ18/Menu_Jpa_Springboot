@@ -13,7 +13,7 @@ public class RecetaServiceImpl extends BaseServiceImpl<Receta, Long> implements 
     @Override
     public boolean delete(Long id) throws Exception {
         if (menuRepository.existsByRecetasId(id))
-            throw new Exception("No se puede eliminar la receta porque está incluida en uno o más menús.");
+            throw new ReglaNegocioException("No se puede eliminar la receta porque está incluida en uno o más menús.");
         return super.delete(id);
     }
 }

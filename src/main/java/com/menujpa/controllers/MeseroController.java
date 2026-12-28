@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.entities.Mesero;
 import com.menujpa.repositories.MeseroRepository;
 import com.menujpa.services.MeseroServiceImpl;
@@ -24,24 +26,24 @@ public class MeseroController extends BaseControllerImpl<Mesero, MeseroServiceIm
 
     @Operation(summary = "Registrar la entrada del mesero autenticado")
     @PostMapping("/fichar/entrada")
-    public ResponseEntity<?> registrarEntrada(Authentication authentication) {
+    public ResponseEntity<?> registrarEntrada(Authentication authentication) throws Exception {
         try {
             Mesero mesero = meseroRepository.findByUsuario(authentication.getName())
-                .orElseThrow(() -> new Exception("Mesero no encontrado para el usuario autenticado."));
+                .orElseThrow(() -> new ReglaNegocioException("Mesero no encontrado para el usuario autenticado."));
             return ResponseEntity.ok(servicio.registrarEntrada(mesero.getId()));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Registrar la salida del mesero autenticado")
     @PostMapping("/fichar/salida")
-    public ResponseEntity<?> registrarSalida(Authentication authentication) {
+    public ResponseEntity<?> registrarSalida(Authentication authentication) throws Exception {
         try {
             Mesero mesero = meseroRepository.findByUsuario(authentication.getName())
-                .orElseThrow(() -> new Exception("Mesero no encontrado para el usuario autenticado."));
+                .orElseThrow(() -> new ReglaNegocioException("Mesero no encontrado para el usuario autenticado."));
             return ResponseEntity.ok(servicio.registrarSalida(mesero.getId()));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

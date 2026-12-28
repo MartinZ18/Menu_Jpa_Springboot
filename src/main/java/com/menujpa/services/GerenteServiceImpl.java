@@ -13,7 +13,7 @@ public class GerenteServiceImpl extends PersonaServiceImpl<Gerente, Long> implem
     @Override
     public boolean delete(Long id) throws Exception {
         if (menuRepository.existsByGerenteId(id))
-            throw new Exception("No se puede eliminar el gerente porque está asignado a uno o más menús.");
+            throw new ReglaNegocioException("No se puede eliminar el gerente porque está asignado a uno o más menús.");
         return super.delete(id);
     }
 }
