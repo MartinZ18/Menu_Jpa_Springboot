@@ -23,32 +23,30 @@ public class PagoServiceImpl extends BaseServiceImpl<Pago, Long> implements Pago
 
     @Override @Transactional
     public Pago generarPago(Long empleadoId, String rol) throws Exception {
-        try {
-            Empleado empleado = buscarEmpleado(empleadoId, rol);
-            if (empleado.getSalario() == null)
-                throw new Exception("El empleado no tiene un salario configurado.");
+        Empleado empleado = buscarEmpleado(empleadoId, rol);
+        if (empleado.getSalario() == null)
+            throw new ReglaNegocioException("El empleado no tiene un salario configurado.");
 
-            Pago pago = new Pago();
-            pago.setEmpleadoNombre(empleado.getApellido() + ", " + empleado.getNombre());
-            pago.setEmpleadoRol(rol.toUpperCase());
-            pago.setMonto(empleado.getSalario());
-            pago.setFechaPago(new Date());
+        Pago pago = new Pago();
+        pago.setEmpleadoNombre(empleado.getApellido() + ", " + empleado.getNombre());
+        pago.setEmpleadoRol(rol.toUpperCase());
+        pago.setMonto(empleado.getSalario());
+        pago.setFechaPago(new Date());
 
-            return baseRepository.save(pago);
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        return baseRepository.save(pago);
     }
 
     private Empleado buscarEmpleado(Long empleadoId, String rol) throws Exception {
         if ("CHEF".equalsIgnoreCase(rol)) {
             return chefRepository.findById(empleadoId)
                 .map(Empleado.class::cast)
-                .orElseThrow(() -> new Exception("Chef no encontrado con id: " + empleadoId));
+                .orElseThrow(() -> new ReglaNegocioException("Chef no encontrado con id: " + empleadoId));
         }
         if ("MESERO".equalsIgnoreCase(rol)) {
             return meseroRepository.findById(empleadoId)
                 .map(Empleado.class::cast)
-                .orElseThrow(() -> new Exception("Mesero no encontrado con id: " + empleadoId));
+                .orElseThrow(() -> new ReglaNegocioException("Mesero no encontrado con id: " + empleadoId));
         }
-        throw new Exception("Rol de empleado invalido: \"" + rol + "\" (debe ser CHEF o MESERO).");
+        throw new ReglaNegocioException("Rol de empleado invalido: \"" + rol + "\" (debe ser CHEF o MESERO).");
     }
 }

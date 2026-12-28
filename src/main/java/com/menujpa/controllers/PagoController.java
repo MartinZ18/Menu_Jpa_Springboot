@@ -1,5 +1,7 @@
 package com.menujpa.controllers;
 
+import com.menujpa.services.ReglaNegocioException;
+
 import com.menujpa.dto.GenerarPagoRequest;
 import com.menujpa.services.PagoServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,27 +29,27 @@ public class PagoController {
 
     @Operation(summary = "Listar todos los pagos")
     @GetMapping("")
-    public ResponseEntity<?> getAll() {
+    public ResponseEntity<?> getAll() throws Exception {
         try {
             return ResponseEntity.ok(pagoService.findAll());
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Obtener un pago por id")
     @GetMapping("/{id}")
-    public ResponseEntity<?> getOne(@PathVariable Long id) {
+    public ResponseEntity<?> getOne(@PathVariable Long id) throws Exception {
         try {
             return ResponseEntity.ok(pagoService.findById(id));
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         }
     }
 
     @Operation(summary = "Generar el pago de un Chef o Mesero (monto = su salario)")
     @PostMapping("/generar")
-    public ResponseEntity<?> generarPago(@Valid @RequestBody GenerarPagoRequest datos, BindingResult bindingResult) {
+    public ResponseEntity<?> generarPago(@Valid @RequestBody GenerarPagoRequest datos, BindingResult bindingResult) throws Exception {
         if (bindingResult.hasErrors()) {
             String errores = bindingResult.getFieldErrors().stream()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
@@ -57,7 +59,7 @@ public class PagoController {
         try {
             var pago = pagoService.generarPago(datos.getEmpleadoId(), datos.getRol());
             return ResponseEntity.status(HttpStatus.CREATED).body(pago);
-        } catch (Exception e) {
+        } catch (ReglaNegocioException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }

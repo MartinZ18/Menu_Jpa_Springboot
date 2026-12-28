@@ -14,20 +14,20 @@ import java.io.Serializable;
 public interface BaseController<E extends Base, ID extends Serializable> {
 
     @Operation(summary = "Listar todos los registros")
-    ResponseEntity<?> getAll();
+    ResponseEntity<?> getAll() throws Exception;
 
     @Operation(summary = "Listar registros paginados")
-    ResponseEntity<?> getAll(Pageable pageable);
+    ResponseEntity<?> getAll(Pageable pageable) throws Exception;
 
     @Operation(summary = "Obtener un registro por id")
-    ResponseEntity<?> getOne(@Parameter(description = "Id del registro") @PathVariable ID id);
+    ResponseEntity<?> getOne(@Parameter(description = "Id del registro") @PathVariable ID id) throws Exception;
 
     @Operation(summary = "Crear un nuevo registro")
-    ResponseEntity<?> save(@Valid @RequestBody E entity, BindingResult bindingResult);
+    ResponseEntity<?> save(@Valid @RequestBody E entity, BindingResult bindingResult) throws Exception;
 
     @Operation(summary = "Actualizar un registro existente")
-    ResponseEntity<?> update(@Parameter(description = "Id del registro") @PathVariable ID id, @Valid @RequestBody E entity, BindingResult bindingResult);
+    ResponseEntity<?> update(@Parameter(description = "Id del registro") @PathVariable ID id, @Valid @RequestBody E entity, BindingResult bindingResult) throws Exception;
 
     @Operation(summary = "Eliminar un registro por id")
-    ResponseEntity<?> delete(@Parameter(description = "Id del registro") @PathVariable ID id);
+    ResponseEntity<?> delete(@Parameter(description = "Id del registro") @PathVariable ID id) throws Exception;
 }

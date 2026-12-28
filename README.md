@@ -187,8 +187,11 @@ JWT stateless. Pueden loguearse los 4 roles con `usuario`/`contrasenia` (heredad
 |---|---|
 | `POST /api/v1/auth/registrarse` | Alta pública de un `Cliente` nuevo. Devuelve el JWT. |
 | `POST /api/v1/auth/login` | Login de cualquiera de los 4 roles. Devuelve `{ "token": "...", "rol": "..." }`. |
+| `PUT /api/v1/auth/contrasenia` | Cambia la propia contraseña. Devuelve `{ "mensaje": "...", "token": "..." }`: un token nuevo, porque el cambio invalida todos los anteriores. |
 
-Los tokens van en el header `Authorization: Bearer <token>`.
+Los tokens van en el header `Authorization: Bearer <token>`. En cada request el servidor revalida el token contra la base (una consulta): deja de valer al instante si la persona se borra, cambia de rol o cambia la contraseña, aunque no haya vencido. Las reglas de `GET` valen igual para `HEAD`.
+
+Los errores de la API devuelven `{ "error": "..." }` con un mensaje de negocio o de validación (campo y regla). Los errores inesperados responden `500` con un mensaje genérico y una `referencia` para buscar la traza en el log; nunca el texto de la excepción.
 
 **Reglas de autorización:**
 

@@ -44,6 +44,10 @@ final class ClienteHttp {
         return enviar("PUT", ruta, token, cuerpo);
     }
 
+    Respuesta delete(String ruta, String token) {
+        return enviar("DELETE", ruta, token, null);
+    }
+
     void seccion(String titulo) {
         reporte.append("\n## ").append(titulo).append("\n");
     }

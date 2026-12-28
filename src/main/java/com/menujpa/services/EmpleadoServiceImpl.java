@@ -15,14 +15,14 @@ public abstract class EmpleadoServiceImpl<E extends Empleado, ID extends Seriali
 
     public E registrarEntrada(ID id) throws Exception {
         E empleado = baseRepository.findById(id)
-            .orElseThrow(() -> new Exception("Entidad no encontrada con id: " + id));
+            .orElseThrow(() -> new ReglaNegocioException("Entidad no encontrada con id: " + id));
         empleado.setHoraIngreso(LocalTime.now().format(FORMATO_HORA));
         return baseRepository.save(empleado);
     }
 
     public E registrarSalida(ID id) throws Exception {
         E empleado = baseRepository.findById(id)
-            .orElseThrow(() -> new Exception("Entidad no encontrada con id: " + id));
+            .orElseThrow(() -> new ReglaNegocioException("Entidad no encontrada con id: " + id));
         empleado.setHoraSalida(LocalTime.now().format(FORMATO_HORA));
         return baseRepository.save(empleado);
     }

@@ -24,7 +24,7 @@ public abstract class PersonaServiceImpl<E extends Persona, ID extends Serializa
     @Override
     public E save(E entity) throws Exception {
         if (entity.getContrasenia() == null || entity.getContrasenia().isBlank()) {
-            throw new Exception("La contraseña es obligatoria");
+            throw new ReglaNegocioException("La contraseña es obligatoria");
         }
         rechazarUsuarioEnUso(entity.getUsuario());
         entity.setContrasenia(PasswordHasher.hashIfNeeded(entity.getContrasenia()));
@@ -37,7 +37,7 @@ public abstract class PersonaServiceImpl<E extends Persona, ID extends Serializa
     @Override
     public E update(ID id, E entity) throws Exception {
         E existente = baseRepository.findById(id)
-            .orElseThrow(() -> new Exception("Entidad no encontrada con id: " + id));
+            .orElseThrow(() -> new ReglaNegocioException("Entidad no encontrada con id: " + id));
         // Conservar su propio usuario no es un conflicto; solo se chequea si lo cambia.
         if (!Objects.equals(entity.getUsuario(), existente.getUsuario())) {
             rechazarUsuarioEnUso(entity.getUsuario());
@@ -48,7 +48,7 @@ public abstract class PersonaServiceImpl<E extends Persona, ID extends Serializa
 
     private void rechazarUsuarioEnUso(String usuario) throws Exception {
         if (usuario != null && !usuario.isBlank() && usuarios.existeUsuario(usuario)) {
-            throw new Exception("El usuario \"" + usuario + "\" ya está en uso.");
+            throw new ReglaNegocioException("El usuario \"" + usuario + "\" ya está en uso.");
         }
     }
 }

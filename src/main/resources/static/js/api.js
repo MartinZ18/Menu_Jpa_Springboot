@@ -366,6 +366,8 @@ async function enviarCambioContrasenia() {
         contraseniaActual: actual, contraseniaNueva: nueva
     });
     if (resultado) {
+        // El cambio invalida los tokens anteriores (incluido el actual): el servidor manda uno nuevo.
+        if (resultado.token) localStorage.setItem('mj_token', resultado.token);
         mostrarAlerta('Contraseña actualizada correctamente.', 'success');
         modalHide('modalCambiarContraseniaOverlay');
     }

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.util.Set;
@@ -34,7 +35,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                      @NonNull FilterChain filterChain) throws ServletException, IOException {
-        if (RUTAS_LIMITADAS.contains(request.getRequestURI())) {
+        // Ruta decodificada (sin context path ni ";..."), la misma que matchean Spring Security y
+        // Spring MVC: con getRequestURI() (cruda) "/api/v1/auth/%6cogin" no contaba pero llegaba
+        // igual al login, y el limite se esquivaba codificando una letra.
+        String ruta = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        if (RUTAS_LIMITADAS.contains(ruta)) {
             Ventana ventana = intentosPorIp.computeIfAbsent(request.getRemoteAddr(), k -> new Ventana());
             long ahora = System.currentTimeMillis();
             synchronized (ventana) {

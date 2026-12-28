@@ -17,29 +17,23 @@ public class MenuServiceImpl extends BaseServiceImpl<Menu, Long> implements Menu
     // misma transaccion (mismo persistence context): 2 queries sin importar cuantos menus haya.
     @Override @Transactional
     public List<Menu> findAll() throws Exception {
-        try {
-            List<Menu> menus = baseRepository.findAll();
-            recetaRepository.findAllFetchAlimentosDeMenus();
-            return menus;
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        List<Menu> menus = baseRepository.findAll();
+        recetaRepository.findAllFetchAlimentosDeMenus();
+        return menus;
     }
     @Override @Transactional
     public Menu agregarReceta(Long menuId, Long recetaId) throws Exception {
-        try {
-            Menu menu = menuRepository.findById(menuId).orElseThrow(() -> new Exception("Menú no encontrado con id: " + menuId));
-            Receta receta = recetaRepository.findById(recetaId).orElseThrow(() -> new Exception("Receta no encontrada con id: " + recetaId));
-            if (!menu.getRecetas().contains(receta)) { menu.getRecetas().add(receta); menuRepository.save(menu); }
-            return menu;
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        Menu menu = menuRepository.findById(menuId).orElseThrow(() -> new ReglaNegocioException("Menú no encontrado con id: " + menuId));
+        Receta receta = recetaRepository.findById(recetaId).orElseThrow(() -> new ReglaNegocioException("Receta no encontrada con id: " + recetaId));
+        if (!menu.getRecetas().contains(receta)) { menu.getRecetas().add(receta); menuRepository.save(menu); }
+        return menu;
     }
     @Override @Transactional
     public Menu quitarReceta(Long menuId, Long recetaId) throws Exception {
-        try {
-            Menu menu = menuRepository.findById(menuId).orElseThrow(() -> new Exception("Menú no encontrado con id: " + menuId));
-            Receta receta = recetaRepository.findById(recetaId).orElseThrow(() -> new Exception("Receta no encontrada con id: " + recetaId));
-            menu.getRecetas().remove(receta);
-            menuRepository.save(menu);
-            return menu;
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        Menu menu = menuRepository.findById(menuId).orElseThrow(() -> new ReglaNegocioException("Menú no encontrado con id: " + menuId));
+        Receta receta = recetaRepository.findById(recetaId).orElseThrow(() -> new ReglaNegocioException("Receta no encontrada con id: " + recetaId));
+        menu.getRecetas().remove(receta);
+        menuRepository.save(menu);
+        return menu;
     }
 }

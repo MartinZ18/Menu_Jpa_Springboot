@@ -14,21 +14,17 @@ public class DespensaServiceImpl extends BaseServiceImpl<Despensa, Long> impleme
     public DespensaServiceImpl(BaseRepository<Despensa, Long> baseRepository) { super(baseRepository); }
     @Override @Transactional
     public Despensa agregarIngrediente(Long despensaId, Long ingredienteId) throws Exception {
-        try {
-            Despensa despensa = despensaRepository.findById(despensaId).orElseThrow(() -> new Exception("Despensa no encontrada con id: " + despensaId));
-            Ingrediente ingrediente = ingredienteRepository.findById(ingredienteId).orElseThrow(() -> new Exception("Ingrediente no encontrado con id: " + ingredienteId));
-            if (!despensa.getIngredientes().contains(ingrediente)) { despensa.getIngredientes().add(ingrediente); despensaRepository.save(despensa); }
-            return despensa;
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        Despensa despensa = despensaRepository.findById(despensaId).orElseThrow(() -> new ReglaNegocioException("Despensa no encontrada con id: " + despensaId));
+        Ingrediente ingrediente = ingredienteRepository.findById(ingredienteId).orElseThrow(() -> new ReglaNegocioException("Ingrediente no encontrado con id: " + ingredienteId));
+        if (!despensa.getIngredientes().contains(ingrediente)) { despensa.getIngredientes().add(ingrediente); despensaRepository.save(despensa); }
+        return despensa;
     }
     @Override @Transactional
     public Despensa quitarIngrediente(Long despensaId, Long ingredienteId) throws Exception {
-        try {
-            Despensa despensa = despensaRepository.findById(despensaId).orElseThrow(() -> new Exception("Despensa no encontrada con id: " + despensaId));
-            Ingrediente ingrediente = ingredienteRepository.findById(ingredienteId).orElseThrow(() -> new Exception("Ingrediente no encontrado con id: " + ingredienteId));
-            despensa.getIngredientes().remove(ingrediente);
-            despensaRepository.save(despensa);
-            return despensa;
-        } catch (Exception e) { throw new Exception(e.getMessage()); }
+        Despensa despensa = despensaRepository.findById(despensaId).orElseThrow(() -> new ReglaNegocioException("Despensa no encontrada con id: " + despensaId));
+        Ingrediente ingrediente = ingredienteRepository.findById(ingredienteId).orElseThrow(() -> new ReglaNegocioException("Ingrediente no encontrado con id: " + ingredienteId));
+        despensa.getIngredientes().remove(ingrediente);
+        despensaRepository.save(despensa);
+        return despensa;
     }
 }
