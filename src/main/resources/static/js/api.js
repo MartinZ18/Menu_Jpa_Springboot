@@ -197,7 +197,7 @@ function mostrarAlerta(mensaje, tipo = 'success') {
     const icon = icons[tipo] || 'bi-info-circle';
     const toast = document.createElement('div');
     toast.className = `toast toast-${tipo}`;
-    toast.innerHTML = `<i class="bi ${icon} toast-icon"></i><span>${mensaje}</span>`;
+    toast.innerHTML = `<i class="bi ${icon} toast-icon"></i><span>${escapeHtml(mensaje)}</span>`;
     container.appendChild(toast);
     setTimeout(() => {
         toast.style.transition = 'opacity 0.3s ease';
